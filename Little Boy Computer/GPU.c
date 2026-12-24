@@ -246,6 +246,185 @@ void draw_foreground()
     }
 }
 
+void draw_texture()
+{
+    int gridSize = 128;
+    float size = 2.0f / gridSize;
+    uint16_t tile_counter = 0x0401;
+    uint16_t rom_address = 0x0000;
+    uint8_t pixel = 0x00;
+    int8_t scroll_offset_x = getValue(0x0800);
+    int8_t scroll_offset_y = getValue(0x0801);
+    uint8_t scanline = 0x00;
+    uint8_t pixelArray[128 * 128];
+    uint8_t GLRGBPixelArray[128 * 128 * 3];
+    clock_t start_time = clock();
+    clock_t end_time = clock();
+
+    while (tile_counter < 0x0601)
+    {
+        rom_address = 0x0000;
+        rom_address |= getValue(tile_counter); // get the high bit from the VRAM
+        tile_counter++; //increment the tile counter
+        rom_address = rom_address << 8; //shift the high bit to it's position
+        rom_address |= getValue(tile_counter); // get the low bit from the VRAM
+        tile_counter++; //increment the tile counter for the next pass
+        int tile_count = (tile_counter - 0x0403) / 2; //+2 because the counter already incremented
+
+        if ((tile_count) % 16 == 0 /* && tile_count != 0*/)
+        {
+            setScanline(scanline);
+            start_time = clock();
+            while (((float)end_time - (float)start_time) / CLOCKS_PER_SEC < 0.00096450617) //time comes from (1/60)/(16 + (16 * 0.08)) 1/60 is 60 frames per second, 16 is the number of tiles vertically, and 16 * 0.08 is the vblanking period
+            {
+                end_time = clock();
+            }
+            //printf("SET! %02X\n", getValue(0x0601));
+            scanline++;
+        }
+
+        scroll_offset_x = getValue(0x0800);
+        scroll_offset_y = getValue(0x0801);
+
+        for (int i = 0; i < 8; i++)
+        {
+            for (int j = 0; j < 8; j++)
+            {
+                pixel = getValue(rom_address); //get the colour of the pixel at the rom address
+                rom_address++;
+
+                int x = i + 8 * (tile_count % 16);
+                int y = j + 8 * (tile_count / 16);
+
+                x += scroll_offset_x; //smooth scrolling offset
+                y += scroll_offset_y; //smooth scrolling offset
+
+                while (x < 0)
+                {
+                    x += 128;
+                }
+                while (x >= 128)
+                {
+                    x -= 128;
+                }
+
+                while (y < 0)
+                {
+                    y += 128;
+                }
+                while (y >= 128)
+                {
+                    y -= 128;
+                }
+
+                pixelArray[x + (y * 128)] = pixel;
+                //printf("%d %d %d\n",x,y, x + (y * 128));
+            }
+        }
+    }
+    //printf("\n\n\nOUT!!\n\n\n");
+    setScanline(0xff);
+
+    tile_counter = 0x0602;
+
+    while (tile_counter < 0x07FE)
+    {
+        scroll_offset_x = getValue(tile_counter);
+        tile_counter++;
+        scroll_offset_y = getValue(tile_counter);
+        tile_counter++;
+        rom_address = 0x0000;
+        rom_address |= getValue(tile_counter); // get the high bit from the VRAM
+        tile_counter++; //increment the tile counter
+        rom_address = rom_address << 8; //shift the high bit to it's position
+        rom_address |= getValue(tile_counter); // get the low bit from the VRAM
+        tile_counter++; //increment the tile counter for the next pass
+
+        for (int i = 0; i < 8; i++)
+        {
+            for (int j = 0; j < 8; j++)
+            {
+                pixel = getValue(rom_address); //get the colour of the pixel at the rom address
+                rom_address++;
+                /*if (rom_address != 1)
+                {
+                    printf("%d,%d,%d,%d,%d\n", rom_address,getValue(0x0601), getValue(0x0602), getValue(0x0603), getValue(0x0604));
+                }*/
+
+                if (pixel >= 0x80)
+                {
+                    int x = i + scroll_offset_x; //smooth scrolling offset
+                    int y = j + scroll_offset_y; //smooth scrolling offset
+
+                    int position = x + (y * 128);
+                    if (position < sizeof(pixelArray))
+                    {
+                        pixelArray[position] = pixel;
+                    }
+                }
+            }
+        }
+    }
+
+    int arrayPixel = 0;
+    int arrayRGB = 0;
+    int blue, green, red = 0;
+    while (arrayPixel < sizeof(pixelArray) && arrayRGB < sizeof(GLRGBPixelArray))
+    {
+        blue = ((float)(pixelArray[arrayPixel] & 0b00000011) / (float)0b00000011) * 255;
+        pixelArray[arrayPixel] = pixelArray[arrayPixel] >> 2;
+        green = ((float)(pixelArray[arrayPixel] & 0b00000011) / (float)0b00000011) * 255;
+        pixelArray[arrayPixel] = pixelArray[arrayPixel] >> 2;
+        red = ((float)(pixelArray[arrayPixel] & 0b00000011) / (float)0b00000011) * 255;
+
+        GLRGBPixelArray[arrayRGB] = red;
+        arrayRGB++;
+        GLRGBPixelArray[arrayRGB] = blue;
+        arrayRGB++;
+        GLRGBPixelArray[arrayRGB] = green;
+        arrayRGB++;
+        arrayPixel++;
+    }
+
+    GLuint textureID;
+    glGenTextures(1, &textureID);
+    glBindTexture(GL_TEXTURE_2D, textureID);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+    glTexImage2D(
+        GL_TEXTURE_2D,    // Target
+        0,                // Mipmap level (0 = base)
+        GL_RGB,           // Internal format stored by OpenGL
+        128, 128,         // Width, height
+        0,                // Border (must be 0)
+        GL_RGB,           // Format of your pixel data (use GL_RGBA if 4 channels)
+        GL_UNSIGNED_BYTE, // Data type of each channel
+        GLRGBPixelArray   // Pointer to pixel array
+    );
+
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+
+    glEnable(GL_TEXTURE_2D);
+    //glBindTexture(GL_TEXTURE_2D, textureID);
+
+    // Keep color white so vertex color doesn't tint your texture
+    glColor3f(1.0f, 1.0f, 1.0f);
+
+    glBegin(GL_QUADS);
+    glTexCoord2f(0.0f, 0.0f); glVertex2f(-1.0f, -1.0f); // Bottom-left
+    glTexCoord2f(1.0f, 0.0f); glVertex2f(1.0f, -1.0f); // Bottom-right
+    glTexCoord2f(1.0f, 1.0f); glVertex2f(1.0f, 1.0f); // Top-right
+    glTexCoord2f(0.0f, 1.0f); glVertex2f(-1.0f, 1.0f); // Top-left
+    glEnd();
+
+    glDisable(GL_TEXTURE_2D);
+}
+
 void GetKeys()
 {
     //function keys
@@ -1118,8 +1297,9 @@ void GPUtick() {
                 //printf("GPU!\n");
                 glClear(GL_COLOR_BUFFER_BIT);
                 //drawGrid();
-                draw_background();
-                draw_foreground();
+                //draw_background(); depreciated
+                //draw_foreground(); depreciated
+                draw_texture();
                 glfwSwapBuffers(window);
             }
             glfwPollEvents();
