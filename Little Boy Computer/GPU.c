@@ -109,7 +109,7 @@ void draw_background()
         {
             setScanline(scanline);
             start_time = clock();
-            while (((float)end_time - (float)start_time) / CLOCKS_PER_SEC < 0.00096450617) //time comes from (1/60)/(16 + (16 * 0.08)) 1/60 is 60 frames per second, 16 is the number of tiles vertically, and 16 * 0.08 is the vblanking period
+            while (((float)end_time - (float)start_time) / CLOCKS_PER_SEC < 0.0010415801) //time comes from (1/60)/(16 + (0.00133)) 1/60 is 60 frames per second, 16 is the number of tiles vertically, and 0.00133 (1/60 * 0.08) is the vblanking period
             {
                 end_time = clock();
             }
@@ -1301,6 +1301,8 @@ void GPUtick() {
                 //draw_foreground(); depreciated
                 draw_texture();
                 glfwSwapBuffers(window);
+                QueryPerformanceCounter(&end_time);
+                //Sleep((end_time.QuadPart - start_time.QuadPart) * 60.0 / time_frequency.QuadPart);
             }
             glfwPollEvents();
             GetKeys();
