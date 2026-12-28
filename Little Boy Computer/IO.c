@@ -5,6 +5,13 @@
 #include "CPU.h"
 #include <stdio.h>
 #include <time.h>
+#include <mmsystem.h>
+#include <stdint.h>
+#include <math.h>
+
+#pragma comment(lib,"winmm.lib")
+
+#define SAMPLE_RATE 44100
 
 uint8_t input_file_data[0x03F8];
 uint8_t output_file_data[0x03F8];
@@ -209,6 +216,62 @@ int UpdateIO(void* data)
 }
 
 int PlaySpeaker(void* data)
+{
+	double duration;
+	size_t buffer_size;
+	uint8_t* buffer;
+	while (1) {
+		if (getValue(0x080e) == 0x00 || getValue(0x080d) == 0x00)
+		{
+			continue;
+			Sleep(1);
+		}
+
+		duration = (double)getValue(0x080e) / (double)0xFF;
+		buffer_size = (size_t)(SAMPLE_RATE * duration);
+		buffer = (uint8_t*) malloc(buffer_size);
+
+		//printf("%zu, %f, %X, %f\n", buffer_size,duration, getValue(0x080e), (double)(getValue(0x080e) * 1000) / (double)0xFF);
+
+		for (size_t i = 0; i < buffer_size; i++)
+		{
+			buffer[i] = (uint8_t)(128 + (127 * sin(2.0 * 3.14159265 * notes[getValue(0x080d)]/*frequency*/ * (double)i / SAMPLE_RATE)));
+		}
+
+		/*FORMAT THE WAVE*/
+		WAVEFORMATEX wfx = { 0 };
+		wfx.wFormatTag = WAVE_FORMAT_PCM;
+		wfx.nChannels = 1;
+		wfx.nSamplesPerSec = SAMPLE_RATE;
+		wfx.wBitsPerSample = 8;
+		wfx.nBlockAlign = 1;
+		wfx.nAvgBytesPerSec = SAMPLE_RATE;
+		/*edn formatting*/
+
+		/*WRITE IT*/
+		HWAVEOUT hWaveOut;
+		if (waveOutOpen(&hWaveOut, WAVE_MAPPER, &wfx, 0, 0, CALLBACK_NULL) == MMSYSERR_NOERROR) {
+			WAVEHDR header = { 0 };
+			header.lpData = (LPSTR)buffer;
+			header.dwBufferLength = (DWORD)buffer_size;
+
+			waveOutPrepareHeader(hWaveOut, &header, sizeof(WAVEHDR));
+			waveOutWrite(hWaveOut, &header, sizeof(WAVEHDR));
+
+			while (!(header.dwFlags & WHDR_DONE)) {
+				Sleep(5);
+			}
+
+			waveOutUnprepareHeader(hWaveOut, &header, sizeof(WAVEHDR));
+			waveOutClose(hWaveOut);
+		}
+
+		free(buffer);
+		/*edn writing*/
+	}
+}
+
+int PlaySpeakerOld(void* data)
 {
 	int last_cpu_stage = cpu_stage;
 

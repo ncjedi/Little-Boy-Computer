@@ -10,8 +10,8 @@
 
 int main()
 {
-	HWND hWnd = GetConsoleWindow();
-	ShowWindow(hWnd, SW_HIDE);
+	//HWND hWnd = GetConsoleWindow();
+	//ShowWindow(hWnd, SW_HIDE);
 
 	thrd_t sound_thread;
 	thrd_t gpu_thread;
