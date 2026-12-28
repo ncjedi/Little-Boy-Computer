@@ -1300,7 +1300,7 @@ int CLV()
 //compares the acc to value
 int CMP_IM()
 {
-	if (accumulator >= getValue(program_counter))
+	if (accumulator > getValue(program_counter))
 	{
 		flags |= 0b00000001; //carry
 	}
@@ -1318,7 +1318,7 @@ int CMP_IM()
 		flags &= 0b11111101; //zero
 	}
 
-	if ((accumulator - getValue(program_counter)) & 0x80)
+	if ((accumulator < getValue(program_counter)))
 	{
 		flags |= 0b00001000; //negative
 	}
@@ -1337,7 +1337,7 @@ int CMP_AB()
 {
 	getAddress();
 
-	if (accumulator >= getValue(address))
+	if (accumulator > getValue(address))
 	{
 		flags |= 0b00000001; //carry
 	}
@@ -1355,7 +1355,7 @@ int CMP_AB()
 		flags &= 0b11111101; //zero
 	}
 
-	if ((accumulator - getValue(address)) & 0x80)
+	if ((accumulator < getValue(address)))
 	{
 		flags |= 0b00001000; //negative
 	}
@@ -1371,7 +1371,7 @@ int CMP_ABX()
 {
 	getAddress();
 
-	if (accumulator >= getValue(address + reg_x))
+	if (accumulator > getValue(address + reg_x))
 	{
 		flags |= 0b00000001; //carry
 	}
@@ -1389,7 +1389,7 @@ int CMP_ABX()
 		flags &= 0b11111101; //zero
 	}
 
-	if ((accumulator - getValue(address + reg_x)) & 0x80)
+	if ((accumulator < getValue(address + reg_x)))
 	{
 		flags |= 0b00001000; //negative
 	}
@@ -1405,7 +1405,7 @@ int CMP_ABY()
 {
 	getAddress();
 
-	if (accumulator >= getValue(address + reg_y))
+	if (accumulator > getValue(address + reg_y))
 	{
 		flags |= 0b00000001; //carry
 	}
@@ -1423,7 +1423,7 @@ int CMP_ABY()
 		flags &= 0b11111101; //zero
 	}
 
-	if ((accumulator - getValue(address + reg_y)) & 0x80)
+	if ((accumulator < getValue(address + reg_y)))
 	{
 		flags |= 0b00001000; //negative
 	}
@@ -1439,7 +1439,7 @@ int CMP_INDX()
 {
 	getAddressIndX();
 
-	if (accumulator >= getValue(address))
+	if (accumulator > getValue(address))
 	{
 		flags |= 0b00000001; //carry
 	}
@@ -1457,7 +1457,7 @@ int CMP_INDX()
 		flags &= 0b11111101; //zero
 	}
 
-	if ((accumulator - getValue(address)) & 0x80)
+	if ((accumulator < getValue(address)))
 	{
 		flags |= 0b00001000; //negative
 	}
@@ -1473,7 +1473,7 @@ int CMP_INDY()
 {
 	getAddressIndY();
 
-	if (accumulator >= getValue(address + reg_y))
+	if (accumulator > getValue(address + reg_y))
 	{
 		flags |= 0b00000001; //carry
 	}
@@ -1491,7 +1491,7 @@ int CMP_INDY()
 		flags &= 0b11111101; //zero
 	}
 
-	if ((accumulator - getValue(address + reg_y)) & 0x80)
+	if ((accumulator < getValue(address + reg_y)))
 	{
 		flags |= 0b00001000; //negative
 	}
@@ -1506,7 +1506,7 @@ int CMP_INDY()
 //compares the reg_x to value
 int CPX_IM()
 {
-	if (reg_x >= getValue(program_counter))
+	if (reg_x > getValue(program_counter))
 	{
 		flags |= 0b00000001; //carry
 	}
@@ -1524,7 +1524,7 @@ int CPX_IM()
 		flags &= 0b11111101; //zero
 	}
 
-	if ((reg_x - getValue(program_counter)) & 0x80)
+	if (reg_x < getValue(program_counter))
 	{
 		flags |= 0b00001000; //negative
 	}
@@ -1541,7 +1541,7 @@ int CPX_AB()
 {
 	getAddress();
 
-	if (reg_x >= getValue(address))
+	if (reg_x > getValue(address))
 	{
 		flags |= 0b00000001; //carry
 	}
@@ -1559,7 +1559,7 @@ int CPX_AB()
 		flags &= 0b11111101; //zero
 	}
 
-	if ((reg_x - getValue(address)) & 0x80)
+	if (reg_x < getValue(address))
 	{
 		flags |= 0b00001000; //negative
 	}
@@ -1574,7 +1574,7 @@ int CPX_AB()
 //compares the reg_y to value
 int CPY_IM()
 {
-	if (reg_y >= getValue(program_counter))
+	if (reg_y > getValue(program_counter))
 	{
 		flags |= 0b00000001; //carry
 	}
@@ -1592,7 +1592,7 @@ int CPY_IM()
 		flags &= 0b11111101; //zero
 	}
 
-	if ((reg_y - getValue(program_counter)) & 0x80)
+	if (reg_y < getValue(program_counter))
 	{
 		flags |= 0b00001000; //negative
 	}
@@ -1609,7 +1609,7 @@ int CPY_AB()
 {
 	getAddress();
 
-	if (reg_y >= getValue(address))
+	if (reg_y > getValue(address))
 	{
 		flags |= 0b00000001; //carry
 	}
@@ -1627,7 +1627,7 @@ int CPY_AB()
 		flags &= 0b11111101; //zero
 	}
 
-	if ((reg_y - getValue(address)) & 0x80)
+	if (reg_y < getValue(address))
 	{
 		flags |= 0b00001000; //negative
 	}

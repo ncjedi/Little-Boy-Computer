@@ -177,6 +177,7 @@ int UpdateIO(void* data)
 	{
 		get_cpu_stage = cpu_stage;//done this way to prevent crashes
 		printf("");
+		Sleep(1);
 
 		if (cpu_stage != last_cpu_stage)
 		{
